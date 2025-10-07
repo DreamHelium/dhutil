@@ -203,6 +203,14 @@ dh_string_get_string (DhString *string)
     return string->string;
 }
 
+char *
+dh_get_filename_without_extension (const char *filename)
+{
+    char* dup_name = g_strdup(filename);
+    *strrchr (dup_name, '.') = 0;
+    return dup_name;
+}
+
 static guint
 find_char (const char *str, char key)
 {

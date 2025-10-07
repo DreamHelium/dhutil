@@ -12,7 +12,7 @@ G_BEGIN_DECLS
 #define DH_TYPE_REGISTER_GET_FUNC(type, TYPE_PREFIX, TYPE_SUFFIX, free_func)  \
     int TYPE_PREFIX##_##TYPE_SUFFIX##_get_type ()                             \
     {                                                                         \
-        return dh_type_register (#type, free_func);                           \
+        return dh_type_register (#type, free_func, FALSE);                           \
     }
 
 #define DH_GET_TYPE(TYPE_PREFIX, TYPE_SUFFIX)                                 \
@@ -21,12 +21,14 @@ G_BEGIN_DECLS
 typedef void (*DhNotifier) (void *);
 typedef void (*DhFreeFunc) (void *);
 
-int dh_type_register (const char *type, DhFreeFunc func);
+int dh_type_register (const char *type, DhFreeFunc func, gboolean is_searching);
 int dh_type_get_type (const char *type);
 void dh_type_free ();
 
-void dh_info_new (int type, void *data, GDateTime *time,
-                  const gchar *description, void *other_data, DhFreeFunc func);
+const char *dh_info_new (int type, void *data, GDateTime *time,
+                         const gchar *description, void *other_data,
+                         DhFreeFunc func);
+const char *dh_info_new_short (int type, void *data, const char *description);
 void dh_info_remove (int type, const gchar *uuid);
 
 void *dh_info_get_data (int type, const gchar *uuid);

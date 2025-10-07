@@ -58,6 +58,7 @@ extern "C"
     void dh_string_replace_with_args (DhString *string);
     /* Temp string until you free `DhString` */
     char *dh_string_get_string (DhString *string);
+    char *dh_get_filename_without_extension (const char *filename);
 
     /** Use dh_getdelim */
     int dh_getline (char **input, size_t *n, FILE *stream);

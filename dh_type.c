@@ -29,6 +29,8 @@ typedef struct Notifier
 static DhStrArray *arr = NULL;
 static GPtrArray *free_arr = NULL;
 static GPtrArray *infos_arr = NULL;
+static GMutex lock;
+static gboolean lock_inited = FALSE;
 
 static void
 update (Infos *infos)
@@ -100,10 +102,10 @@ infos_free (int type)
 }
 
 int
-dh_type_register (const char *type, DhFreeFunc func)
+dh_type_register (const char *type, DhFreeFunc func, gboolean is_searching)
 {
     int ret = dh_str_array_find (arr, type);
-    if (ret == -1)
+    if (ret == -1 && !is_searching)
         {
             dh_str_array_add_str (&arr, type);
             if (!free_arr)
@@ -120,14 +122,14 @@ dh_type_register (const char *type, DhFreeFunc func)
 int
 dh_type_get_type (const char *type)
 {
-    return dh_type_register (type, NULL);
+    return dh_type_register (type, NULL, TRUE);
 }
 
 void
 dh_type_free ()
 {
     dh_str_array_free (arr);
-
+    g_mutex_clear (&lock);
     if (infos_arr)
         {
             for (int i = 0; i < infos_arr->len; i++)
@@ -139,10 +141,16 @@ dh_type_free ()
     arr = NULL;
 }
 
-void
+const char *
 dh_info_new (int type, void *data, GDateTime *time, const gchar *description,
              void *other_data, DhFreeFunc func)
 {
+    if (!lock_inited)
+        {
+            g_mutex_init (&lock);
+            lock_inited = TRUE;
+        }
+    g_mutex_lock (&lock);
     Info *info = g_new0 (Info, 1);
     g_rw_lock_init (&info->info_lock);
     g_rw_lock_writer_lock (&info->info_lock);
@@ -165,6 +173,15 @@ dh_info_new (int type, void *data, GDateTime *time, const gchar *description,
     g_rw_lock_writer_unlock (&info->info_lock);
 
     update (infos);
+    g_mutex_unlock (&lock);
+    return uuid;
+}
+
+const char *
+dh_info_new_short (int type, void *data, const char *description)
+{
+    return dh_info_new (type, data, g_date_time_new_now_local (), description,
+                        NULL, NULL);
 }
 
 void
@@ -174,10 +191,10 @@ dh_info_remove (int type, const gchar *uuid)
     Infos *infos = infos_arr->pdata[type];
     Info *info = g_hash_table_lookup (infos->infos, uuid_d);
     info_free (info, type);
-    g_rw_lock_writer_lock(&infos->infos_lock);
+    g_rw_lock_writer_lock (&infos->infos_lock);
     dh_str_array_remove (&infos->uuid_array, uuid_d);
     g_hash_table_remove (infos->infos, uuid_d);
-    g_rw_lock_writer_unlock(&infos->infos_lock);
+    g_rw_lock_writer_unlock (&infos->infos_lock);
     g_free (uuid_d);
 
     update (infos);

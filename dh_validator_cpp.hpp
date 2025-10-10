@@ -34,7 +34,11 @@ extern "C"{
 
 typedef char* (*DhReadlineFn)(const char*);
 typedef void (*DhReadlineSetCompletion)(void*);
+#ifdef G_OS_WIN32
+typedef char* (*DhReadlineAddHistory)(char*);
+#else
 typedef int (*DhReadlineAddHistory)(const char*);
+#endif
 typedef void (*DhReadlineInit)(const char* name);
 
 typedef struct DhReadlineFns{

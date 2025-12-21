@@ -20,7 +20,7 @@ pkg_search_module(CURL REQUIRED libcurl)
 
 if (${DHUTIL_BUILD_CLI})
     # Replace Readline with libedit
-    if(${WIN32})
+    if (${WIN32})
         pkg_search_module(el REQUIRED wineditline)
     else ()
         pkg_search_module(el REQUIRED libedit)
@@ -82,7 +82,14 @@ install(TARGETS dhutil_string dhutil_file
         LIBRARY DESTINATION "${CMAKE_INSTALL_FULL_LIBDIR}")
 install(FILES ${BASE_HEADERS} DESTINATION ${CMAKE_INSTALL_FULL_INCLUDEDIR})
 
-set_target_properties(dhutil_string dhutil_file dhutil_type dhutil_cli dhutil_dl
+if (${DHUTIL_BUILD_CLI})
+    set_target_properties(dhutil_cli
+            PROPERTIES
+            SOVERSION "${DHUTIL_VERSION_SO}"
+            VERSION "${PROJECT_VERSION}")
+endif ()
+
+set_target_properties(dhutil_string dhutil_file dhutil_type dhutil_dl
         PROPERTIES
         SOVERSION "${DHUTIL_VERSION_SO}"
         VERSION "${PROJECT_VERSION}")

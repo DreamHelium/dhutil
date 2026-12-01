@@ -22,32 +22,39 @@
 #include <gio/gio.h>
 
 #ifdef __cplusplus
-extern "C"{
+extern "C"
+{
 #endif
 
-GList*  dh_file_list_create(const char* pos);
-GList*  dh_file_list_create_full(const char* pos, gboolean with_dir);
-GList*  dh_file_list_create_recursive(const char* pos);
-GList*  dh_file_list_search_in_dir(const char* pos, const char* name);
-gboolean dh_file_exist(const char* filepos);
-/* Unlike GIO's create, it just create a file */
-gboolean dh_file_create(const char* filepos, gboolean is_file);
-gboolean dh_file_create_gfile(GFile* file, gboolean is_file);
-/* Use GIO's load_contents method */
-char* dh_read_file(const char* filepos, gsize* size);
-gboolean dh_write_file(const char* filepos, char* content, gsize count);
-gboolean dh_write_file_gfile(GFile* file, char* content, gsize count);
-gboolean dh_file_is_directory(const char* filepos);
-gboolean dh_file_copy(const char* source, const char* dest, GFileCopyFlags flags);
-gboolean dh_file_copy_full_arg(const char* source, const char* dest, GFileCopyFlags flags,
-                               GCancellable* cancellable, GFileProgressCallback callback, 
-                               gpointer data, GError** error);
-gboolean dh_file_copy_dir(const char* source, const char* dest, GFileCopyFlags flags);
-gboolean dh_file_copy_dir_full_arg(const char* source, const char* dest, GFileCopyFlags flags,
-                               GCancellable* cancellable, GFileProgressCallback callback, 
-                               gpointer data, GError** error);
-char*    dh_file_get_current_program_dir(const char* arg_zero);
-void     dh_file_rm_file(const char* pos);
+  GList *dh_file_list_create (const char *pos);
+  GList *dh_file_list_create_full (const char *pos, gboolean with_dir);
+  GList *dh_file_list_create_recursive (const char *pos);
+  GList *dh_file_list_search_in_dir (const char *pos, const char *name);
+  gboolean dh_file_exist (const char *filepos);
+  /* Unlike GIO's create, it just create a file */
+  gboolean dh_file_create (const char *filepos, gboolean is_file);
+  gboolean dh_file_create_gfile (GFile *file, gboolean is_file);
+  /* Use GIO's load_contents method */
+  char *dh_read_file (const char *filepos, gsize *size);
+  gboolean dh_write_file (const char *filepos, char *content, gsize count);
+  gboolean dh_write_file_gfile (GFile *file, char *content, gsize count);
+  gboolean dh_file_is_directory (const char *filepos);
+  gboolean dh_file_copy (const char *source, const char *dest,
+                         GFileCopyFlags flags);
+  gboolean dh_file_copy_full_arg (const char *source, const char *dest,
+                                  GFileCopyFlags flags,
+                                  GCancellable *cancellable,
+                                  GFileProgressCallback callback,
+                                  gpointer data, GError **error);
+  gboolean dh_file_copy_dir (const char *source, const char *dest,
+                             GFileCopyFlags flags);
+  gboolean dh_file_copy_dir_full_arg (const char *source, const char *dest,
+                                      GFileCopyFlags flags,
+                                      GCancellable *cancellable,
+                                      GFileProgressCallback callback,
+                                      gpointer data, GError **error);
+  char *dh_file_get_current_program_dir (const char *arg_zero);
+  void dh_file_rm_file (const char *pos);
 
 #ifdef __cplusplus
 }

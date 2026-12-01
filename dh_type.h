@@ -10,18 +10,19 @@ G_BEGIN_DECLS
 /* Such as DH_TYPE_REGISTER(DhList, dh, list) */
 
 #define DH_TYPE_REGISTER_GET_FUNC(type, TYPE_PREFIX, TYPE_SUFFIX, free_func)  \
-    int TYPE_PREFIX##_##TYPE_SUFFIX##_get_type ()                             \
-    {                                                                         \
-        return dh_type_register (#type, free_func, FALSE);                           \
-    }
+  int TYPE_PREFIX##_##TYPE_SUFFIX##_get_type ()                               \
+  {                                                                           \
+    return dh_type_register (#type, free_func, FALSE);                        \
+  }
 
 #define DH_GET_TYPE(TYPE_PREFIX, TYPE_SUFFIX)                                 \
-    int TYPE_PREFIX##_##TYPE_SUFFIX##_get_type ();
+  int TYPE_PREFIX##_##TYPE_SUFFIX##_get_type ();
 
 typedef void (*DhNotifier) (void *);
 typedef void (*DhFreeFunc) (void *);
 
-int dh_type_register (const char *type, DhFreeFunc func, gboolean is_searching);
+int dh_type_register (const char *type, DhFreeFunc func,
+                      gboolean is_searching);
 int dh_type_get_type (const char *type);
 void dh_type_free ();
 

@@ -19,13 +19,15 @@
 #define LIST_UTIL_H
 
 #ifdef __cplusplus
-extern "C"{
+extern "C"
+{
 #endif
 
 #include <gmodule.h>
 
-GList* dh_search_in_list(GList* list, const char* name);
-GList* dh_search_in_list_custom(GList* list, gconstpointer data, GCompareFunc func);
+  GList *dh_search_in_list (GList *list, const char *name);
+  GList *dh_search_in_list_custom (GList *list, gconstpointer data,
+                                   GCompareFunc func);
 
 #ifdef __cplusplus
 }

@@ -18,55 +18,60 @@
 #include "dh_list_util.h"
 #include "dh_string_util.h"
 
-static int strstr_to_int(gconstpointer element, gconstpointer user_data)
+static int
+strstr_to_int (gconstpointer element, gconstpointer user_data)
 {
-    char* ret = strstr(element, user_data);
-    if(ret) return 0;
-    else return -1;
+  char *ret = strstr (element, user_data);
+  if (ret)
+    return 0;
+  else
+    return -1;
 }
 
-GList *dh_search_in_list(GList *list, const char *name)
+GList *
+dh_search_in_list (GList *list, const char *name)
 {
-    GList* ret = NULL;
-    if(list == NULL)
-        return NULL;
-    else
+  GList *ret = NULL;
+  if (list == NULL)
+    return NULL;
+  else
     {
-        while(list)
+      while (list)
         {
-            /* Find the first corresponding item */
-            list = g_list_find_custom(list, name, strstr_to_int);
-            if(list)
+          /* Find the first corresponding item */
+          list = g_list_find_custom (list, name, strstr_to_int);
+          if (list)
             {
-                ret = g_list_append(ret, dh_strdup(list->data));
-                /* Force update */
-                list = list->next;
+              ret = g_list_append (ret, dh_strdup (list->data));
+              /* Force update */
+              list = list->next;
             }
-            /* Else there's no corresponding item, finish */
+          /* Else there's no corresponding item, finish */
         }
-        return ret;
+      return ret;
     }
 }
 
-GList* dh_search_in_list_custom(GList* list, gconstpointer data, GCompareFunc func)
+GList *
+dh_search_in_list_custom (GList *list, gconstpointer data, GCompareFunc func)
 {
-    GList* ret = NULL;
-    if(list == NULL)
-        return NULL;
-    else
+  GList *ret = NULL;
+  if (list == NULL)
+    return NULL;
+  else
     {
-        while(list)
+      while (list)
         {
-            /* Find the first corresponding item */
-            list = g_list_find_custom(list, data, func);
-            if(list)
+          /* Find the first corresponding item */
+          list = g_list_find_custom (list, data, func);
+          if (list)
             {
-                ret = g_list_append(ret, list->data);
-                /* Force update */
-                list = list->next;
+              ret = g_list_append (ret, list->data);
+              /* Force update */
+              list = list->next;
             }
-            /* Else there's no corresponding item, finish */
+          /* Else there's no corresponding item, finish */
         }
-        return ret;
+      return ret;
     }
 }

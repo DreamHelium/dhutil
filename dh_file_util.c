@@ -24,286 +24,322 @@
 #include <string.h>
 #include <gio/gio.h>
 
-static int internal_strcmp(gconstpointer a, gconstpointer b)
+static int
+internal_strcmp (gconstpointer a, gconstpointer b)
 {
-    return strcmp(a, b);
+  return strcmp (a, b);
 }
 
-static int minus_strcmp(gconstpointer a, gconstpointer b)
+static int
+minus_strcmp (gconstpointer a, gconstpointer b)
 {
-    return -strcmp(a, b);
+  return -strcmp (a, b);
 }
 
-static int strstr_to_int(gconstpointer element, gconstpointer user_data)
+static int
+strstr_to_int (gconstpointer element, gconstpointer user_data)
 {
-    char* ret = strstr(element, user_data);
-    if(ret) return 0;
-    else return -1;
+  char *ret = strstr (element, user_data);
+  if (ret)
+    return 0;
+  else
+    return -1;
 }
 
-GList*  dh_file_list_create_full(const char* pos, gboolean with_dir)
+GList *
+dh_file_list_create_full (const char *pos, gboolean with_dir)
 {
-    GFile* dir = g_file_new_for_path(pos);
-    GError* err = NULL;
+  GFile *dir = g_file_new_for_path (pos);
+  GError *err = NULL;
 
-    /* To use in Windows, we need attribute
-     * But why don't we need in Linux? */
-    GFileEnumerator* gfe = g_file_enumerate_children(dir, G_FILE_ATTRIBUTE_STANDARD_NAME, G_FILE_QUERY_INFO_NONE, NULL, &err);
-    if(gfe == NULL)
+  /* To use in Windows, we need attribute
+   * But why don't we need in Linux? */
+  GFileEnumerator *gfe = g_file_enumerate_children (
+      dir, G_FILE_ATTRIBUTE_STANDARD_NAME, G_FILE_QUERY_INFO_NONE, NULL, &err);
+  if (gfe == NULL)
     {
-        g_object_unref(dir);
-        return NULL;
+      g_object_unref (dir);
+      return NULL;
     }
-    GList* list = NULL;
-    GFileInfo* info = NULL;
-    while((info = g_file_enumerator_next_file(gfe, NULL, &err)) != NULL)
+  GList *list = NULL;
+  GFileInfo *info = NULL;
+  while ((info = g_file_enumerator_next_file (gfe, NULL, &err)) != NULL)
     {
-        const char* filename = g_file_info_get_name(info);
-        if(!with_dir)
-            list = g_list_prepend(list, dh_strdup(g_file_info_get_name(info)));
-        else
+      const char *filename = g_file_info_get_name (info);
+      if (!with_dir)
+        list = g_list_prepend (list, dh_strdup (g_file_info_get_name (info)));
+      else
         {
-            char* new_filename = g_build_path(G_DIR_SEPARATOR_S, pos, filename, NULL);
-            list = g_list_prepend(list, dh_strdup(new_filename));
-            g_free(new_filename);
+          char *new_filename
+              = g_build_path (G_DIR_SEPARATOR_S, pos, filename, NULL);
+          list = g_list_prepend (list, dh_strdup (new_filename));
+          g_free (new_filename);
         }
-        g_object_unref(info);
+      g_object_unref (info);
     }
-    g_file_enumerator_close(gfe, NULL, &err);
-    g_object_unref(dir);
-    g_object_unref(gfe);
-    list = g_list_sort(list, internal_strcmp);
-    return list;
+  g_file_enumerator_close (gfe, NULL, &err);
+  g_object_unref (dir);
+  g_object_unref (gfe);
+  list = g_list_sort (list, internal_strcmp);
+  return list;
 }
 
-GList* dh_file_list_create(const char* pos)
+GList *
+dh_file_list_create (const char *pos)
 {
-    return dh_file_list_create_full(pos, FALSE);
+  return dh_file_list_create_full (pos, FALSE);
 }
 
-GList* dh_file_list_create_recursive(const char* pos)
+GList *
+dh_file_list_create_recursive (const char *pos)
 {
-    GList* ret = dh_file_list_create_full(pos, TRUE);
-    GList* ret_d = ret;
-    for(; ret_d ; ret_d = ret_d->next)
+  GList *ret = dh_file_list_create_full (pos, TRUE);
+  GList *ret_d = ret;
+  for (; ret_d; ret_d = ret_d->next)
     {
-        char* filename = ret_d->data;
-        if(g_file_test(filename, G_FILE_TEST_IS_DIR))
+      char *filename = ret_d->data;
+      if (g_file_test (filename, G_FILE_TEST_IS_DIR))
         {
-            GList* add_to_list = dh_file_list_create_recursive(filename);
-            GList* tmp_list = add_to_list;
-            for(; tmp_list ; tmp_list = tmp_list->next)
-                ret = g_list_prepend(ret, dh_strdup(tmp_list->data));
-            g_list_free_full(add_to_list, free);
+          GList *add_to_list = dh_file_list_create_recursive (filename);
+          GList *tmp_list = add_to_list;
+          for (; tmp_list; tmp_list = tmp_list->next)
+            ret = g_list_prepend (ret, dh_strdup (tmp_list->data));
+          g_list_free_full (add_to_list, free);
         }
     }
-    ret = g_list_sort(ret, minus_strcmp);
-    return ret;
+  ret = g_list_sort (ret, minus_strcmp);
+  return ret;
 }
 
-GList *dh_file_list_search_in_dir(const char *pos, const char *name)
+GList *
+dh_file_list_search_in_dir (const char *pos, const char *name)
 {
-    GList* filelist = dh_file_list_create(pos);
-    if(filelist == NULL)
-        return NULL;
-    GList* result = dh_search_in_list(filelist, name);
-    g_list_free_full(filelist, free);
-    return result;
+  GList *filelist = dh_file_list_create (pos);
+  if (filelist == NULL)
+    return NULL;
+  GList *result = dh_search_in_list (filelist, name);
+  g_list_free_full (filelist, free);
+  return result;
 }
 
-gboolean dh_file_create(const char* filepos, gboolean is_file)
+gboolean
+dh_file_create (const char *filepos, gboolean is_file)
 {
-    GFile* file = g_file_new_for_path(filepos);
-    gboolean ret = dh_file_create_gfile(file, is_file);
-    g_object_unref(file);
-    return ret;
+  GFile *file = g_file_new_for_path (filepos);
+  gboolean ret = dh_file_create_gfile (file, is_file);
+  g_object_unref (file);
+  return ret;
 }
 
-gboolean dh_file_create_gfile(GFile* file, gboolean is_file)
+gboolean
+dh_file_create_gfile (GFile *file, gboolean is_file)
 {
-    if(!file)
-        return FALSE;
-    GError* error = NULL;
-    if(file)
+  if (!file)
+    return FALSE;
+  GError *error = NULL;
+  if (file)
     {
-        if(g_file_query_exists(file, NULL)) /* If file exists, delete file */
+      if (g_file_query_exists (file, NULL)) /* If file exists, delete file */
         {
-            if(!g_file_delete(file, NULL, &error)) /* Couldn't delete file */
-                goto error_handle;
-        }
-        /* I'll use a dummy way to create file
-         * First, I'll mkdir */
-        if(!g_file_make_directory_with_parents(file, NULL, &error))
+          if (!g_file_delete (file, NULL, &error)) /* Couldn't delete file */
             goto error_handle;
-        if(is_file)
-        {
-            if(!g_file_delete(file, NULL, &error))
-                goto error_handle;
-            GFileOutputStream* gfos = g_file_create(file, G_FILE_CREATE_NONE, NULL, &error);
-            if(error)
-                goto error_handle;
-            g_object_unref(gfos);
-            return TRUE;
         }
-        else return TRUE; /* It's directory */
+      /* I'll use a dummy way to create file
+       * First, I'll mkdir */
+      if (!g_file_make_directory_with_parents (file, NULL, &error))
+        goto error_handle;
+      if (is_file)
+        {
+          if (!g_file_delete (file, NULL, &error))
+            goto error_handle;
+          GFileOutputStream *gfos
+              = g_file_create (file, G_FILE_CREATE_NONE, NULL, &error);
+          if (error)
+            goto error_handle;
+          g_object_unref (gfos);
+          return TRUE;
+        }
+      else
+        return TRUE; /* It's directory */
     }
-    else return FALSE;
+  else
+    return FALSE;
 
 error_handle:
-    g_error_free(error);
+  g_error_free (error);
+  return FALSE;
+}
+
+gboolean
+dh_file_exist (const char *filepos)
+{
+  GFile *file = g_file_new_for_path (filepos);
+  if (file)
+    {
+      gboolean ret = g_file_query_exists (file, NULL);
+      g_object_unref (file);
+      return ret;
+    }
+  else
     return FALSE;
 }
 
-gboolean dh_file_exist(const char* filepos)
+char *
+dh_read_file (const char *filepos, gsize *size)
 {
-    GFile* file = g_file_new_for_path(filepos);
-    if(file)
+  GFile *file = g_file_new_for_path (filepos);
+  if (file)
     {
-        gboolean ret = g_file_query_exists(file, NULL);
-        g_object_unref(file);
-        return ret;
-    }
-    else return FALSE;
-}
-
-
-char* dh_read_file(const char* filepos, gsize* size)
-{
-    GFile* file = g_file_new_for_path(filepos);
-    if(file)
-    {
-        if(g_file_query_exists(file, NULL))
+      if (g_file_query_exists (file, NULL))
         {
-            char* contents = NULL;
-            if(g_file_load_contents(file, NULL, &contents, size, NULL, NULL))
+          char *contents = NULL;
+          if (g_file_load_contents (file, NULL, &contents, size, NULL, NULL))
             {
-                g_object_unref(file);
-                return contents;
+              g_object_unref (file);
+              return contents;
             }
-            else
+          else
             {
-                g_free(contents);
-                g_object_unref(file);
-                return NULL;
+              g_free (contents);
+              g_object_unref (file);
+              return NULL;
             }
         }
-        else
+      else
         {
-            g_object_unref(file);
-            return NULL;
+          g_object_unref (file);
+          return NULL;
         }
     }
-    else return NULL;
+  else
+    return NULL;
 }
 
-
-gboolean dh_write_file(const char* filepos, char* content, gsize count)
+gboolean
+dh_write_file (const char *filepos, char *content, gsize count)
 {
-    GFile* file = g_file_new_for_path(filepos);
-    gboolean ret = dh_write_file_gfile(file, content, count);
-    g_object_unref(file);
-    return ret;
+  GFile *file = g_file_new_for_path (filepos);
+  gboolean ret = dh_write_file_gfile (file, content, count);
+  g_object_unref (file);
+  return ret;
 }
 
-gboolean dh_write_file_gfile(GFile* file, char* content, gsize count)
+gboolean
+dh_write_file_gfile (GFile *file, char *content, gsize count)
 {
-    if(!file)
-        return FALSE;
-    if(!dh_file_create_gfile(file, TRUE))
-        return FALSE;
-    GFileIOStream* fios = g_file_open_readwrite(file, NULL, NULL);
-    if(fios)
+  if (!file)
+    return FALSE;
+  if (!dh_file_create_gfile (file, TRUE))
+    return FALSE;
+  GFileIOStream *fios = g_file_open_readwrite (file, NULL, NULL);
+  if (fios)
     {
-        GOutputStream* os = g_io_stream_get_output_stream(G_IO_STREAM(fios));
-        int ret_d = g_output_stream_write(os, content, count, NULL, NULL);
-        gboolean ret = (ret_d == -1? FALSE : TRUE);
-        g_object_unref(fios);
-        return ret;
+      GOutputStream *os = g_io_stream_get_output_stream (G_IO_STREAM (fios));
+      int ret_d = g_output_stream_write (os, content, count, NULL, NULL);
+      gboolean ret = (ret_d == -1 ? FALSE : TRUE);
+      g_object_unref (fios);
+      return ret;
     }
-    else
+  else
     {
-        return FALSE;
+      return FALSE;
     }
 }
 
-gboolean dh_file_is_directory(const char *filepos)
+gboolean
+dh_file_is_directory (const char *filepos)
 {
-    GFile* file = g_file_new_for_path(filepos);
-    GFileType type = g_file_query_file_type(file, G_FILE_QUERY_INFO_NONE, NULL);
-    gboolean ret = FALSE;
-    if(type == G_FILE_TYPE_DIRECTORY)
-        ret = TRUE;
-    g_object_unref(file);
-    return ret;
+  GFile *file = g_file_new_for_path (filepos);
+  GFileType type = g_file_query_file_type (file, G_FILE_QUERY_INFO_NONE, NULL);
+  gboolean ret = FALSE;
+  if (type == G_FILE_TYPE_DIRECTORY)
+    ret = TRUE;
+  g_object_unref (file);
+  return ret;
 }
 
-gboolean dh_file_copy(const char *source, const char *dest, GFileCopyFlags flags)
+gboolean
+dh_file_copy (const char *source, const char *dest, GFileCopyFlags flags)
 {
-    return dh_file_copy_full_arg(source, dest, flags, NULL, NULL, NULL, NULL);
+  return dh_file_copy_full_arg (source, dest, flags, NULL, NULL, NULL, NULL);
 }
 
-gboolean dh_file_copy_full_arg(const char* source, const char* dest, GFileCopyFlags flags,
-                               GCancellable* cancellable, GFileProgressCallback callback, 
-                               gpointer data, GError** error)
+gboolean
+dh_file_copy_full_arg (const char *source, const char *dest,
+                       GFileCopyFlags flags, GCancellable *cancellable,
+                       GFileProgressCallback callback, gpointer data,
+                       GError **error)
 {
-    GFile* file_source = g_file_new_for_path(source);
-    GFile* file_dest = g_file_new_for_path(dest);
-    if (!g_file_test(dest, G_FILE_TEST_IS_REGULAR))
-        dh_file_create(dest, TRUE);
-    gboolean ret = g_file_copy(file_source, file_dest, flags, cancellable, callback, data, error);
-    g_object_unref(file_source);
-    g_object_unref(file_dest);
-    return ret;
+  GFile *file_source = g_file_new_for_path (source);
+  GFile *file_dest = g_file_new_for_path (dest);
+  if (!g_file_test (dest, G_FILE_TEST_IS_REGULAR))
+    dh_file_create (dest, TRUE);
+  gboolean ret = g_file_copy (file_source, file_dest, flags, cancellable,
+                              callback, data, error);
+  g_object_unref (file_source);
+  g_object_unref (file_dest);
+  return ret;
 }
 
-gboolean dh_file_copy_dir(const char* source, const char* dest, GFileCopyFlags flags)
+gboolean
+dh_file_copy_dir (const char *source, const char *dest, GFileCopyFlags flags)
 {
-    return dh_file_copy_dir_full_arg(source, dest, flags, NULL, NULL, NULL, NULL);
+  return dh_file_copy_dir_full_arg (source, dest, flags, NULL, NULL, NULL,
+                                    NULL);
 }
 
-gboolean dh_file_copy_dir_full_arg(const char* source, const char* dest, GFileCopyFlags flags,
-                               GCancellable* cancellable, GFileProgressCallback callback, 
-                               gpointer data, GError** error)
+gboolean
+dh_file_copy_dir_full_arg (const char *source, const char *dest,
+                           GFileCopyFlags flags, GCancellable *cancellable,
+                           GFileProgressCallback callback, gpointer data,
+                           GError **error)
 {
-    if(!dh_file_exist(dest))
-        if(!dh_file_create(dest, FALSE))
-            return FALSE;
-    if(!dh_file_is_directory(source)) return FALSE;
-    GList* dir_files = dh_file_list_create(source);
-    gboolean ret = TRUE;
-    for(int i = 0 ; i < g_list_length(dir_files) ; i++)
+  if (!dh_file_exist (dest))
+    if (!dh_file_create (dest, FALSE))
+      return FALSE;
+  if (!dh_file_is_directory (source))
+    return FALSE;
+  GList *dir_files = dh_file_list_create (source);
+  gboolean ret = TRUE;
+  for (int i = 0; i < g_list_length (dir_files); i++)
     {
-        if(!ret) break;
-        gchar* filename = g_list_nth_data(dir_files, i);
-        gchar* dir = g_build_path(G_DIR_SEPARATOR_S, source, filename, NULL);
-        gchar* dest_dir = g_build_path(G_DIR_SEPARATOR_S, dest, filename, NULL);
-        if(dh_file_is_directory(dir))
+      if (!ret)
+        break;
+      gchar *filename = g_list_nth_data (dir_files, i);
+      gchar *dir = g_build_path (G_DIR_SEPARATOR_S, source, filename, NULL);
+      gchar *dest_dir = g_build_path (G_DIR_SEPARATOR_S, dest, filename, NULL);
+      if (dh_file_is_directory (dir))
         {
-            ret = dh_file_copy_dir_full_arg(dir, dest, flags, cancellable, callback, data, error);
-            g_free(dir);
-            g_free(dest_dir);
-            continue;
+          ret = dh_file_copy_dir_full_arg (dir, dest, flags, cancellable,
+                                           callback, data, error);
+          g_free (dir);
+          g_free (dest_dir);
+          continue;
         }
-        else ret = dh_file_copy_full_arg(dir, dest_dir, flags, cancellable, callback, data, error);
-        g_free(dir);
-        g_free(dest_dir);
+      else
+        ret = dh_file_copy_full_arg (dir, dest_dir, flags, cancellable,
+                                     callback, data, error);
+      g_free (dir);
+      g_free (dest_dir);
     }
 
-    g_list_free_full(dir_files, free);
-    return ret;
+  g_list_free_full (dir_files, free);
+  return ret;
 }
 
-char* dh_file_get_current_program_dir(const char* arg_zero)
+char *
+dh_file_get_current_program_dir (const char *arg_zero)
 {
-    char* full_dir = g_find_program_in_path(arg_zero);
-    char* dir = g_path_get_dirname(full_dir);
-    g_free(full_dir);
-    return dir;
+  char *full_dir = g_find_program_in_path (arg_zero);
+  char *dir = g_path_get_dirname (full_dir);
+  g_free (full_dir);
+  return dir;
 }
 
-void dh_file_rm_file(const char* pos)
+void
+dh_file_rm_file (const char *pos)
 {
-    GFile* file = g_file_new_for_path(pos);
-    g_file_delete(file, NULL, NULL);
-    g_object_unref(file);
+  GFile *file = g_file_new_for_path (pos);
+  g_file_delete (file, NULL, NULL);
+  g_object_unref (file);
 }

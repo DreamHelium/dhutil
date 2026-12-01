@@ -3,4 +3,4 @@
 
 #define DH_DUP
 
-#endif //DH_MACRO_H
+#endif // DH_MACRO_H
